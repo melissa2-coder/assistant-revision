@@ -1,0 +1,759 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Assistant de révision</title>
+<style>
+  :root {
+    --bg: #0f1220;
+    --panel: #1a1f33;
+    --panel2: #232945;
+    --text: #e8eaf6;
+    --muted: #9aa2c0;
+    --accent: #7c5cff;
+    --green: #2ecc71;
+    --red: #ff5c6c;
+    --radius: 14px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: "Segoe UI", system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding-bottom: 90px;
+  }
+  header {
+    padding: 18px 20px 8px;
+    text-align: center;
+  }
+  header h1 { font-size: 1.5rem; }
+  header p { color: var(--muted); font-size: 0.9rem; margin-top: 4px; }
+  nav {
+    display: flex;
+    justify-content: center;
+    gap: 6px;
+    flex-wrap: wrap;
+    padding: 12px;
+    position: sticky;
+    top: 0;
+    background: rgba(15, 18, 32, 0.95);
+    backdrop-filter: blur(6px);
+    z-index: 10;
+  }
+  nav button {
+    background: var(--panel);
+    color: var(--muted);
+    border: none;
+    padding: 10px 16px;
+    border-radius: 999px;
+    cursor: pointer;
+    font-size: 0.95rem;
+    transition: 0.15s;
+  }
+  nav button.active { background: var(--accent); color: #fff; }
+  main { max-width: 860px; margin: 0 auto; padding: 10px 16px; }
+  .panel {
+    background: var(--panel);
+    border-radius: var(--radius);
+    padding: 18px;
+    margin-bottom: 16px;
+  }
+  .panel h2 { font-size: 1.1rem; margin-bottom: 12px; }
+  .hidden { display: none; }
+  select, input, textarea {
+    background: var(--panel2);
+    color: var(--text);
+    border: 1px solid #343c60;
+    border-radius: 8px;
+    padding: 10px 12px;
+    font-size: 0.95rem;
+    width: 100%;
+    font-family: inherit;
+  }
+  textarea { resize: vertical; min-height: 70px; }
+  label { display: block; font-size: 0.85rem; color: var(--muted); margin: 12px 0 6px; }
+  .btn {
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    padding: 11px 18px;
+    border-radius: 10px;
+    cursor: pointer;
+    font-size: 0.95rem;
+    margin-top: 12px;
+  }
+  .btn.secondary { background: var(--panel2); color: var(--text); }
+  .btn.danger { background: var(--red); }
+  .btn.small { padding: 6px 12px; font-size: 0.85rem; margin-top: 0; }
+  .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .flashcard {
+    background: var(--panel2);
+    border-radius: var(--radius);
+    min-height: 220px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+    padding: 28px;
+    cursor: pointer;
+    font-size: 1.25rem;
+    line-height: 1.5;
+    transition: transform 0.15s;
+    user-select: none;
+  }
+  .flashcard:active { transform: scale(0.99); }
+  .flashcard .side-label {
+    font-size: 0.75rem;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    margin-bottom: 14px;
+  }
+  .flashcard .answer { color: var(--green); }
+  .badge {
+    display: inline-block;
+    background: var(--panel2);
+    color: var(--muted);
+    border-radius: 999px;
+    padding: 4px 12px;
+    font-size: 0.8rem;
+  }
+  .card-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    background: var(--panel2);
+    border-radius: 10px;
+    padding: 10px 14px;
+    margin-bottom: 8px;
+    font-size: 0.92rem;
+  }
+  .card-item .q { flex: 1; }
+  .card-item .box { color: var(--muted); font-size: 0.8rem; white-space: nowrap; }
+  .stat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; }
+  .stat {
+    background: var(--panel2);
+    border-radius: 12px;
+    padding: 14px;
+    text-align: center;
+  }
+  .stat .num { font-size: 1.6rem; font-weight: 700; }
+  .stat .lbl { color: var(--muted); font-size: 0.8rem; margin-top: 4px; }
+  .bar-wrap { background: var(--panel2); border-radius: 999px; height: 10px; overflow: hidden; margin-top: 6px; }
+  .bar { height: 100%; background: var(--accent); border-radius: 999px; transition: width 0.3s; }
+  .subject-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--panel2);
+    border: 2px solid transparent;
+    border-radius: 999px;
+    padding: 8px 16px;
+    cursor: pointer;
+    font-size: 0.9rem;
+  }
+  .subject-chip.selected { border-color: var(--accent); color: #fff; }
+  .subject-chip .dot { width: 10px; height: 10px; border-radius: 50%; }
+  .feedback-ok { color: var(--green); }
+  .feedback-ko { color: var(--red); }
+  .timer { font-variant-numeric: tabular-nums; color: var(--muted); }
+  .empty { color: var(--muted); text-align: center; padding: 30px 10px; }
+  footer-note { color: var(--muted); }
+  .actions-row { display: flex; gap: 10px; margin-top: 16px; justify-content: center; flex-wrap: wrap; }
+  .history-item {
+    display: flex;
+    justify-content: space-between;
+    background: var(--panel2);
+    border-radius: 10px;
+    padding: 8px 14px;
+    margin-bottom: 6px;
+    font-size: 0.88rem;
+  }
+  .toast {
+    position: fixed;
+    bottom: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: var(--accent);
+    color: #fff;
+    padding: 10px 20px;
+    border-radius: 999px;
+    font-size: 0.9rem;
+    opacity: 0;
+    transition: opacity 0.3s;
+    pointer-events: none;
+    z-index: 50;
+  }
+  .toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+<header>
+  <h1>📚 Assistant de révision</h1>
+  <p>Flashcards, quiz et suivi de progression — tout reste sur ton appareil.</p>
+</header>
+<nav>
+  <button data-tab="revise" class="active">Réviser</button>
+  <button data-tab="quiz">Quiz</button>
+  <button data-tab="manage">Mes cartes</button>
+  <button data-tab="progress">Progression</button>
+  <button data-tab="data">Sauvegarde</button>
+</nav>
+<main>
+  <section id="tab-revise">
+    <div class="panel">
+      <h2>Matière</h2>
+      <div id="revise-subjects" class="row"></div>
+    </div>
+    <div class="panel" id="flashcard-panel">
+      <div class="row" style="justify-content: space-between; margin-bottom: 10px;">
+        <span class="badge" id="fc-counter">0 / 0</span>
+        <label class="row" style="margin:0; font-size:0.85rem; cursor:pointer;">
+          <input type="checkbox" id="fc-reverse" style="width:auto;"> Sens inversé (réponse → question)
+        </label>
+      </div>
+      <div class="flashcard" id="flashcard">
+        <div class="side-label" id="fc-side">Question</div>
+        <div id="fc-text">—</div>
+      </div>
+      <div class="actions-row">
+        <button class="btn danger" id="btn-fail">À revoir</button>
+        <button class="btn secondary" id="btn-reveal">Voir la réponse</button>
+        <button class="btn" id="btn-pass">Je savais ✓</button>
+      </div>
+      <p style="text-align:center; color:var(--muted); font-size:0.8rem; margin-top:12px;">
+        Les cartes marquées « à revoir » reviennent plus souvent. Astuce : réponds à voix haute <em>avant</em> de retourner la carte.
+      </p>
+    </div>
+    <div class="panel hidden" id="revise-empty">
+      <p class="empty">Aucune carte à réviser pour cette matière. 🎉<br>Ajoute des cartes dans l'onglet « Mes cartes ».</p>
+    </div>
+  </section>
+
+  <section id="tab-quiz" class="hidden">
+    <div class="panel" id="quiz-setup">
+      <h2>Nouveau quiz</h2>
+      <div id="quiz-subjects" class="row"></div>
+      <label for="quiz-count">Nombre de questions</label>
+      <select id="quiz-count">
+        <option value="5">5</option>
+        <option value="10" selected>10</option>
+        <option value="15">15</option>
+        <option value="20">20</option>
+      </select>
+      <button class="btn" id="btn-start-quiz">Commencer le quiz</button>
+    </div>
+    <div class="panel hidden" id="quiz-run">
+      <div class="row" style="justify-content: space-between;">
+        <span class="badge" id="quiz-progress">Question 1 / 10</span>
+        <span class="timer" id="quiz-timer">00:00</span>
+      </div>
+      <label>Question</label>
+      <div class="flashcard" id="quiz-question" style="min-height:140px; cursor:default; font-size:1.1rem;"></div>
+      <label for="quiz-answer">Ta réponse (écris-la comme si c'était ton devoir)</label>
+      <textarea id="quiz-answer" placeholder="Écris ta réponse de mémoire..."></textarea>
+      <div class="actions-row">
+        <button class="btn" id="btn-submit-answer">Valider et comparer</button>
+      </div>
+      <div id="quiz-compare" class="hidden">
+        <label>Ta réponse</label>
+        <div class="card-item" id="quiz-user-answer" style="white-space:pre-wrap;"></div>
+        <label>Réponse attendue</label>
+        <div class="card-item" id="quiz-expected" style="white-space:pre-wrap;"></div>
+        <p style="margin-top:10px; font-size:0.9rem;">Ta réponse était-elle correcte dans l'ensemble ? Sois honnête, c'est pour ton suivi.</p>
+        <div class="actions-row">
+          <button class="btn danger" id="btn-quiz-ko">Pas tout à fait</button>
+          <button class="btn" id="btn-quiz-ok">Oui ✓</button>
+        </div>
+      </div>
+    </div>
+    <div class="panel hidden" id="quiz-result">
+      <h2>Résultat</h2>
+      <div class="stat-grid" id="quiz-stats"></div>
+      <div class="actions-row">
+        <button class="btn secondary" id="btn-quiz-again">Refaire un quiz</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="tab-manage" class="hidden">
+    <div class="panel">
+      <h2>Ajouter une carte</h2>
+      <label for="mg-subject">Matière</label>
+      <select id="mg-subject"></select>
+      <label for="mg-q">Question / Recto</label>
+      <textarea id="mg-q" placeholder="Ex : Quelle est la dérivée de x ↦ x² ?"></textarea>
+      <label for="mg-a">Réponse / Verso</label>
+      <textarea id="mg-a" placeholder="Ex : f′(x) = 2x"></textarea>
+      <div class="row">
+        <button class="btn" id="btn-add-card">Ajouter la carte</button>
+        <button class="btn secondary" id="btn-add-subject">+ Nouvelle matière</button>
+        <button class="btn danger" id="btn-del-subject">Supprimer la matière</button>
+      </div>
+    </div>
+    <div class="panel">
+      <h2>Cartes de la matière</h2>
+      <div id="mg-list"></div>
+    </div>
+  </section>
+
+  <section id="tab-progress" class="hidden">
+    <div class="panel">
+      <h2>Vue d'ensemble</h2>
+      <div class="stat-grid" id="overall-stats"></div>
+    </div>
+    <div class="panel">
+      <h2>Maîtrise par matière</h2>
+      <div id="subject-progress"></div>
+    </div>
+    <div class="panel">
+      <h2>Derniers quiz</h2>
+      <div id="quiz-history"></div>
+    </div>
+  </section>
+
+  <section id="tab-data" class="hidden">
+    <div class="panel">
+      <h2>Sauvegarde</h2>
+      <p style="color:var(--muted); font-size:0.9rem;">Tes données sont enregistrées dans ce navigateur. Exporte-les régulièrement pour ne rien perdre (changement d'ordinateur, nettoyage du navigateur...).</p>
+      <div class="row">
+        <button class="btn" id="btn-export">Exporter (fichier .json)</button>
+        <label class="btn secondary" style="margin-top:12px; cursor:pointer;">Importer
+          <input type="file" id="import-file" accept=".json" style="display:none;">
+        </label>
+      </div>
+    </div>
+  </section>
+</main>
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+
+const COLORS = ["#7c5cff", "#2ecc71", "#f39c12", "#e74c3c", "#3498db", "#e91e9c", "#1abc9c"];
+const STORE_KEY = "revision-assistant-v1";
+
+function defaultData() {
+  return {
+    subjects: [
+      { id: "s1", name: "Mathématiques", color: COLORS[0], cards: [
+        { id: "c1", q: "Dérivée de x ↦ x²", a: "f′(x) = 2x", box: 1 },
+        { id: "c2", q: "Théorème de Pythagore", a: "Dans un triangle rectangle : a² + b² = c², où c est l'hypoténuse.", box: 1 },
+        { id: "c3", q: "Formule de l'aire d'un disque", a: "A = π × r²", box: 1 }
+      ]},
+      { id: "s2", name: "Histoire", color: COLORS[3], cards: [
+        { id: "c4", q: "En quelle année a eu lieu la Révolution française ? (prise de la Bastille)", a: "1789", box: 1 },
+        { id: "c5", q: "Qui était Napoléon Bonaparte ?", a: "Général devenu empereur des Français de 1804 à 1814/1815.", box: 1 }
+      ]},
+      { id: "s3", name: "Anglais", color: COLORS[4], cards: [
+        { id: "c6", q: "Traduire : « to achieve »", a: "Réussir, accomplir", box: 1 },
+        { id: "c7", q: "Prétérit du verbe « to go »", a: "went", box: 1 }
+      ]}
+    ],
+    quizHistory: [],
+    counters: { totalReviews: 0, totalCorrect: 0 }
+  };
+}
+
+let data = loadData();
+
+function loadData() {
+  try {
+    const raw = localStorage.getItem(STORE_KEY);
+    if (raw) { const d = JSON.parse(raw); if (d && Array.isArray(d.subjects)) return d; }
+  } catch (e) {}
+  const d = defaultData();
+  saveData(d);
+  return d;
+}
+
+function saveData(d = data) {
+  localStorage.setItem(STORE_KEY, JSON.stringify(d));
+}
+
+const $ = (id) => document.getElementById(id);
+const uid = () => Math.random().toString(36).slice(2, 10);
+let currentSubjectId = data.subjects[0] ? data.subjects[0].id : null;
+
+function getSubject(id) { return data.subjects.find(s => s.id === id) || null; }
+function currentSubject() { return getSubject(currentSubjectId); }
+
+function toast(msg) {
+  const t = $("toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  clearTimeout(t._h);
+  t._h = setTimeout(() => t.classList.remove("show"), 2200);
+}
+
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function renderSubjectChips(containerId, selectedId, onSelect) {
+  const box = $(containerId);
+  box.innerHTML = "";
+  if (!data.subjects.length) {
+    box.innerHTML = '<p class="empty">Crée d' + "'" + 'abord une matière dans « Mes cartes ».</p>';
+    return;
+  }
+  data.subjects.forEach(s => {
+    const chip = document.createElement("button");
+    chip.className = "subject-chip" + (s.id === selectedId ? " selected" : "");
+    chip.innerHTML = '<span class="dot" style="background:' + s.color + '"></span>' + escapeHtml(s.name);
+    chip.onclick = () => onSelect(s.id);
+    box.appendChild(chip);
+  });
+}
+
+function escapeHtml(str) {
+  return String(str).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+
+document.querySelectorAll("nav button").forEach(btn => {
+  btn.onclick = () => {
+    document.querySelectorAll("nav button").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    document.querySelectorAll("main section").forEach(sec => sec.classList.add("hidden"));
+    $("tab-" + btn.dataset.tab).classList.remove("hidden");
+    if (btn.dataset.tab === "revise") startSession();
+    if (btn.dataset.tab === "quiz") renderQuizSetup();
+    if (btn.dataset.tab === "manage") renderManage();
+    if (btn.dataset.tab === "progress") renderProgress();
+  };
+});
+
+let sessionCards = [];
+let sessionIndex = 0;
+let revealed = false;
+
+function startSession() {
+  const s = currentSubject();
+  renderSubjectChips("revise-subjects", currentSubjectId, (id) => { currentSubjectId = id; startSession(); });
+  const due = s ? s.cards.filter(c => c.box < 5) : [];
+  sessionCards = shuffle(due);
+  sessionIndex = 0;
+  revealed = false;
+  $("fc-reverse").checked = false;
+  const hasCards = s && s.cards.length > 0;
+  $("flashcard-panel").classList.toggle("hidden", !hasCards);
+  $("revise-empty").classList.toggle("hidden", hasCards);
+  if (hasCards) showCard();
+}
+
+function showCard() {
+  const card = sessionCards[sessionIndex];
+  if (!card) {
+    $("flashcard-panel").classList.add("hidden");
+    $("revise-empty").classList.remove("hidden");
+    $("revise-empty").querySelector(".empty").innerHTML =
+      "Session terminée ! 🎉<br>Reviens plus tard ou ajoute de nouvelles cartes.";
+    return;
+  }
+  revealed = false;
+  const reverse = $("fc-reverse").checked;
+  $("fc-side").textContent = reverse ? "Réponse" : "Question";
+  $("fc-text").textContent = reverse ? card.a : card.q;
+  $("fc-text").className = "";
+  $("fc-counter").textContent = (sessionIndex + 1) + " / " + sessionCards.length;
+  $("btn-reveal").classList.remove("hidden");
+  $("btn-pass").classList.add("hidden");
+  $("btn-fail").classList.add("hidden");
+}
+
+$("flashcard").onclick = () => { if (!revealed) revealCard(); };
+$("btn-reveal").onclick = revealCard;
+
+function revealCard() {
+  const card = sessionCards[sessionIndex];
+  if (!card || revealed) return;
+  revealed = true;
+  const reverse = $("fc-reverse").checked;
+  $("fc-side").textContent = reverse ? "Question" : "Réponse";
+  $("fc-text").textContent = reverse ? card.q : card.a;
+  $("fc-text").className = "answer";
+  $("btn-reveal").classList.add("hidden");
+  $("btn-pass").classList.remove("hidden");
+  $("btn-fail").classList.remove("hidden");
+}
+
+function gradeCard(success) {
+  const card = sessionCards[sessionIndex];
+  if (!card) return;
+  card.box = success ? Math.min(5, card.box + 1) : 1;
+  data.counters.totalReviews++;
+  if (success) data.counters.totalCorrect++;
+  saveData();
+  sessionIndex++;
+  showCard();
+}
+
+$("btn-pass").onclick = () => gradeCard(true);
+$("btn-fail").onclick = () => gradeCard(false);
+
+let quiz = null;
+let quizTimerInterval = null;
+
+function renderQuizSetup() {
+  renderSubjectChips("quiz-subjects", currentSubjectId, (id) => { currentSubjectId = id; renderQuizSetup(); });
+}
+
+$("btn-start-quiz").onclick = () => {
+  const s = currentSubject();
+  if (!s || s.cards.length < 3) { toast("Il faut au moins 3 cartes dans la matière."); return; }
+  const n = Math.min(parseInt($("quiz-count").value, 10), s.cards.length);
+  quiz = {
+    subjectId: s.id,
+    subjectName: s.name,
+    cards: shuffle(s.cards).slice(0, n),
+    index: 0,
+    correct: 0,
+    startedAt: Date.now()
+  };
+  $("quiz-setup").classList.add("hidden");
+  $("quiz-result").classList.add("hidden");
+  $("quiz-run").classList.remove("hidden");
+  $("quiz-compare").classList.add("hidden");
+  showQuizQuestion();
+  quizTimerInterval = setInterval(updateQuizTimer, 1000);
+  updateQuizTimer();
+};
+
+function updateQuizTimer() {
+  if (!quiz) return;
+  const secs = Math.floor((Date.now() - quiz.startedAt) / 1000);
+  const mm = String(Math.floor(secs / 60)).padStart(2, "0");
+  const ss = String(secs % 60).padStart(2, "0");
+  $("quiz-timer").textContent = mm + ":" + ss;
+}
+
+function showQuizQuestion() {
+  $("quiz-progress").textContent = "Question " + (quiz.index + 1) + " / " + quiz.cards.length;
+  $("quiz-question").textContent = quiz.cards[quiz.index].q;
+  $("quiz-answer").value = "";
+  $("quiz-compare").classList.add("hidden");
+  $("btn-submit-answer").classList.remove("hidden");
+  $("quiz-answer").focus();
+}
+
+$("btn-submit-answer").onclick = () => {
+  if (!quiz) return;
+  const user = $("quiz-answer").value.trim();
+  if (!user) { toast("Écris ta réponse avant de valider."); return; }
+  const card = quiz.cards[quiz.index];
+  $("quiz-user-answer").textContent = user;
+  $("quiz-expected").textContent = card.a;
+  $("quiz-compare").classList.remove("hidden");
+  $("btn-submit-answer").classList.add("hidden");
+};
+
+$("btn-quiz-ok").onclick = () => finishQuizQuestion(true);
+$("btn-quiz-ko").onclick = () => finishQuizQuestion(false);
+
+function finishQuizQuestion(correct) {
+  if (correct) quiz.correct++;
+  const card = quiz.cards[quiz.index];
+  card.box = correct ? Math.min(5, card.box + 1) : 1;
+  data.counters.totalReviews++;
+  if (correct) data.counters.totalCorrect++;
+  quiz.index++;
+  if (quiz.index >= quiz.cards.length) {
+    clearInterval(quizTimerInterval);
+    const durationSecs = Math.round((Date.now() - quiz.startedAt) / 1000);
+    data.quizHistory.unshift({
+      id: uid(),
+      subject: quiz.subjectName,
+      score: quiz.correct,
+      total: quiz.cards.length,
+      duration: durationSecs,
+      date: new Date().toISOString()
+    });
+    data.quizHistory = data.quizHistory.slice(0, 30);
+    saveData();
+    showQuizResult();
+  } else {
+    showQuizQuestion();
+  }
+}
+
+function showQuizResult() {
+  $("quiz-run").classList.add("hidden");
+  $("quiz-result").classList.remove("hidden");
+  const pct = Math.round(100 * quiz.correct / quiz.cards.length);
+  const secs = Math.round((Date.now() - quiz.startedAt) / 1000);
+  $("quiz-stats").innerHTML =
+    '<div class="stat"><div class="num">' + quiz.correct + " / " + quiz.cards.length + '</div><div class="lbl">Bonnes réponses</div></div>' +
+    '<div class="stat"><div class="num">' + pct + '%</div><div class="lbl">Score</div></div>' +
+    '<div class="stat"><div class="num">' + secs + 's</div><div class="lbl">Durée</div></div>';
+  quiz = null;
+}
+
+$("btn-quiz-again").onclick = () => {
+  $("quiz-result").classList.add("hidden");
+  $("quiz-setup").classList.remove("hidden");
+  renderQuizSetup();
+};
+
+function renderManage() {
+  const sel = $("mg-subject");
+  sel.innerHTML = "";
+  data.subjects.forEach(s => {
+    const opt = document.createElement("option");
+    opt.value = s.id;
+    opt.textContent = s.name;
+    if (s.id === currentSubjectId) opt.selected = true;
+    sel.appendChild(opt);
+  });
+  if (!data.subjects.length && !sel.options.length) {
+    const opt = document.createElement("option");
+    opt.textContent = "— aucune matière —";
+    sel.appendChild(opt);
+  }
+  currentSubjectId = sel.value || currentSubjectId;
+  renderCardList();
+}
+
+$("mg-subject").onchange = () => { currentSubjectId = $("mg-subject").value; renderCardList(); };
+
+function renderCardList() {
+  const s = getSubject(currentSubjectId);
+  const list = $("mg-list");
+  if (!s) { list.innerHTML = '<p class="empty">Crée une matière pour commencer.</p>'; return; }
+  list.innerHTML = s.cards.length
+    ? s.cards.map(c =>
+      '<div class="card-item"><span class="q">' + escapeHtml(c.q) + '</span>' +
+      '<span class="box">niveau ' + c.box + '/5</span>' +
+      '<button class="btn danger small" data-del="' + c.id + '">✕</button></div>'
+    ).join("")
+    : '<p class="empty">Aucune carte pour cette matière.</p>';
+  list.querySelectorAll("[data-del]").forEach(btn => {
+    btn.onclick = () => {
+      s.cards = s.cards.filter(c => c.id !== btn.dataset.del);
+      saveData();
+      renderCardList();
+      toast("Carte supprimée.");
+    };
+  });
+}
+
+$("btn-add-card").onclick = () => {
+  const s = getSubject($("mg-subject").value);
+  const q = $("mg-q").value.trim();
+  const a = $("mg-a").value.trim();
+  if (!s) { toast("Crée d'abord une matière."); return; }
+  if (!q || !a) { toast("Remplis la question et la réponse."); return; }
+  s.cards.push({ id: uid(), q, a, box: 1 });
+  saveData();
+  $("mg-q").value = "";
+  $("mg-a").value = "";
+  renderCardList();
+  toast("Carte ajoutée ✓");
+};
+
+$("btn-add-subject").onclick = () => {
+  const name = prompt("Nom de la nouvelle matière :");
+  if (!name || !name.trim()) return;
+  const s = { id: uid(), name: name.trim(), color: COLORS[data.subjects.length % COLORS.length], cards: [] };
+  data.subjects.push(s);
+  currentSubjectId = s.id;
+  saveData();
+  renderManage();
+  toast("Matière créée ✓");
+};
+
+$("btn-del-subject").onclick = () => {
+  const s = getSubject($("mg-subject").value);
+  if (!s) return;
+  if (!confirm("Supprimer la matière « " + s.name + " » et toutes ses cartes ?")) return;
+  data.subjects = data.subjects.filter(x => x.id !== s.id);
+  currentSubjectId = data.subjects[0] ? data.subjects[0].id : null;
+  saveData();
+  renderManage();
+  toast("Matière supprimée.");
+};
+
+function renderProgress() {
+  const totalCards = data.subjects.reduce((n, s) => n + s.cards.length, 0);
+  const mastered = data.subjects.reduce((n, s) => n + s.cards.filter(c => c.box >= 4).length, 0);
+  const acc = data.counters.totalReviews
+    ? Math.round(100 * data.counters.totalCorrect / data.counters.totalReviews)
+    : 0;
+  $("overall-stats").innerHTML =
+    '<div class="stat"><div class="num">' + data.subjects.length + '</div><div class="lbl">Matières</div></div>' +
+    '<div class="stat"><div class="num">' + totalCards + '</div><div class="lbl">Cartes</div></div>' +
+    '<div class="stat"><div class="num">' + mastered + '</div><div class="lbl">Cartes maîtrisées</div></div>' +
+    '<div class="stat"><div class="num">' + data.counters.totalReviews + '</div><div class="lbl">Révisions totales</div></div>' +
+    '<div class="stat"><div class="num">' + acc + '%</div><div class="lbl">Taux de réussite</div></div>';
+
+  const sp = $("subject-progress");
+  sp.innerHTML = data.subjects.length ? "" : '<p class="empty">Rien à afficher pour le moment.</p>';
+  data.subjects.forEach(s => {
+    if (!s.cards.length) return;
+    const masteredCount = s.cards.filter(c => c.box >= 4).length;
+    const pct = Math.round(100 * masteredCount / s.cards.length);
+    const div = document.createElement("div");
+    div.style.marginBottom = "14px";
+    div.innerHTML =
+      '<div class="row" style="justify-content:space-between;"><strong>' + escapeHtml(s.name) + '</strong>' +
+      '<span class="badge">' + masteredCount + " / " + s.cards.length + ' maîtrisées</span></div>' +
+      '<div class="bar-wrap"><div class="bar" style="width:' + pct + '%; background:' + s.color + ';"></div></div>';
+    sp.appendChild(div);
+  });
+
+  const qh = $("quiz-history");
+  qh.innerHTML = data.quizHistory.length ? "" : '<p class="empty">Aucun quiz encore terminé.</p>';
+  data.quizHistory.slice(0, 10).forEach(h => {
+    const d = new Date(h.date);
+    const div = document.createElement("div");
+    div.className = "history-item";
+    div.innerHTML =
+      "<span>" + escapeHtml(h.subject) + " — " + d.toLocaleDateString("fr-FR") + " " + d.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }) + "</span>" +
+      "<span><strong>" + h.score + " / " + h.total + "</strong> (" + Math.round(100 * h.score / h.total) + "%) — " + h.duration + "s</span>";
+    qh.appendChild(div);
+  });
+}
+
+$("btn-export").onclick = () => {
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "sauvegarde-revision.json";
+  a.click();
+  URL.revokeObjectURL(url);
+};
+
+$("import-file").onchange = (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const d = JSON.parse(reader.result);
+      if (!d || !Array.isArray(d.subjects)) throw new Error("format");
+      data = d;
+      currentSubjectId = data.subjects[0] ? data.subjects[0].id : null;
+      saveData();
+      startSession();
+      toast("Import réussi ✓");
+    } catch (err) {
+      toast("Fichier invalide.");
+    }
+  };
+  reader.readAsText(file);
+  e.target.value = "";
+};
+
+startSession();
+</script>
+</body>
+</html>
