@@ -6,14 +6,15 @@
 <title>Assistant de révision</title>
 <style>
   :root {
-    --bg: #0f1220;
-    --panel: #1a1f33;
-    --panel2: #232945;
-    --text: #e8eaf6;
-    --muted: #9aa2c0;
-    --accent: #7c5cff;
-    --green: #2ecc71;
-    --red: #ff5c6c;
+    --bg: #0d1b2a;
+    --panel: #13263a;
+    --panel2: #1b3a5b;
+    --text: #e6f1f7;
+    --muted: #8fb0c9;
+    --accent: #2dd4bf;
+    --accent-contrast: #06251f;
+    --green: #34d399;
+    --red: #ff7f6e;
     --radius: 14px;
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -38,7 +39,7 @@
     padding: 12px;
     position: sticky;
     top: 0;
-    background: rgba(15, 18, 32, 0.95);
+    background: rgba(13, 27, 42, 0.95);
     backdrop-filter: blur(6px);
     z-index: 10;
   }
@@ -52,7 +53,7 @@
     font-size: 0.95rem;
     transition: 0.15s;
   }
-  nav button.active { background: var(--accent); color: #fff; }
+  nav button.active { background: var(--accent); color: var(--accent-contrast); font-weight: 600; }
   main { max-width: 860px; margin: 0 auto; padding: 10px 16px; }
   .panel {
     background: var(--panel);
@@ -65,7 +66,7 @@
   select, input, textarea {
     background: var(--panel2);
     color: var(--text);
-    border: 1px solid #343c60;
+    border: 1px solid #2f567e;
     border-radius: 8px;
     padding: 10px 12px;
     font-size: 0.95rem;
@@ -76,7 +77,8 @@
   label { display: block; font-size: 0.85rem; color: var(--muted); margin: 12px 0 6px; }
   .btn {
     background: var(--accent);
-    color: #fff;
+    color: var(--accent-contrast);
+    font-weight: 600;
     border: none;
     padding: 11px 18px;
     border-radius: 10px;
@@ -84,7 +86,7 @@
     font-size: 0.95rem;
     margin-top: 12px;
   }
-  .btn.secondary { background: var(--panel2); color: var(--text); }
+  .btn.secondary { background: var(--panel2); color: var(--text); border: 1px solid #2f567e; }
   .btn.danger { background: var(--red); }
   .btn.small { padding: 6px 12px; font-size: 0.85rem; margin-top: 0; }
   .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
@@ -112,7 +114,7 @@
     letter-spacing: 2px;
     margin-bottom: 14px;
   }
-  .flashcard .answer { color: var(--green); }
+  .flashcard .answer { color: var(--accent); }
   .badge {
     display: inline-block;
     background: var(--panel2);
@@ -179,7 +181,7 @@
     left: 50%;
     transform: translateX(-50%);
     background: var(--accent);
-    color: #fff;
+    color: var(--accent-contrast);
     padding: 10px 20px;
     border-radius: 999px;
     font-size: 0.9rem;
@@ -334,7 +336,7 @@
 <script>
 "use strict";
 
-const COLORS = ["#7c5cff", "#2ecc71", "#f39c12", "#e74c3c", "#3498db", "#e91e9c", "#1abc9c"];
+const COLORS = ["#2dd4bf", "#ff7f6e", "#fbbf24", "#60a5fa", "#c084fc", "#f472b6", "#a3e635"];
 const STORE_KEY = "revision-assistant-v1";
 
 function defaultData() {
